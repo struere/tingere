@@ -8,6 +8,8 @@ Part of [Struere](https://github.com/struere). Zero runtime dependencies;
 single-file `--!native` + `--!optimize 2` module built directly around Roblox's
 `Color3`.
 
+[Documentation & live demo](https://struere.github.io/tingere/)
+
 ## Quick start
 
 ### Hex, OKLCH & perceptual mixing
@@ -122,6 +124,17 @@ lune run benchmarks/bench.luau
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks/pinned.ps1 lune run benchmarks/bench.luau --rounds 11
+```
+
+### Documentation site
+
+Built with Astro Starlight from the Markdown docs in this repository:
+
+```sh
+cd tools/site
+npm ci
+npm run dev      # live preview
+npm run build    # sync docs, build, check links
 ```
 
 ## Licence
