@@ -8,7 +8,7 @@ Part of [Struere](https://github.com/struere). Zero runtime dependencies;
 single-file `--!native` + `--!optimize 2` module built directly around Roblox's
 `Color3`.
 
-[Documentation & live demo](https://struere.github.io/tingere/)
+Release: [v0.1.0](https://github.com/struere/tingere/releases/tag/v0.1.0) · [Documentation & live demo](https://struere.github.io/tingere/)
 
 ## Quick start
 
@@ -84,7 +84,8 @@ local badgeText = Tingere.pickInk(badgeBg)
 
 ## Install
 
-Build from source with the tools pinned in `rokit.toml`:
+Download `Tingere.rbxm` from [the latest release](https://github.com/struere/tingere/releases/latest),
+or build it yourself with the tools pinned in `rokit.toml`:
 
 ```sh
 rokit install
