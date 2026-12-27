@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to Tingere are documented here.
+
+## 0.1.0 - 27 December 2026
+
+Initial release of Tingere, part of [Struere](https://github.com/struere).
+
+### Highlights
+- **Zero-dependency single-file module (`src/init.luau`):** `--!native`, `--!optimize 2`, `--!strict`, frozen module table, strictly typed public exports (`RGB`, `HSL`, `OKLab`, `OKLCH`, `Ramp`, `RampOptions`, `Tingere`).
+- **Hex & channel codecs:** zero-allocation byte-parsed `fromHex` (`#RRGGBB`, `RRGGBB`, `#RGB`, `RGB` with clear error messages), `tryFromHex`, and `toHex(color, hash?)`.
+- **Linear sRGB & HSL:** exact IEC 61966-2-1 `toLinear`, `fromLinear`, `colorToLinear`, `colorFromLinear`, plus `toHSL` / `fromHSL`.
+- **OKLab & OKLCH:** Bjorn Ottosson's exact matrices (`toOKLab`, `fromOKLab`, `toOKLCH`, `fromOKLCH`) with achromatic epsilon handling and smooth binary-search chroma-reduction gamut mapping at constant lightness and hue.
+- **Perceptual operations & compositing:** `over`, `mixOKLab`, shortest-arc achromatic-safe `mixOKLCH`, `lighten`, `darken`, `saturate`, `desaturate`, and `shiftHue`.
+- **WCAG 2.1 accessibility:** exact `luminance`, `contrastRatio`, `meetsAA`, `meetsAAA`, `pickInk`, and linear-space OKLCH contrast solver `ensureContrast` verified across 3,645 RGB-cube / surface combinations.
+- **Accessible palette ramps:** frozen 7-stop monotonic OKLCH `ramp(accent, options?)` (`Dark3..Base..Light3`).
+- **Strict verification gate:** `luau-lsp 1.70.1` strict type fixtures (`0` errors on valid, `17/17` expected errors on invalid), Darklua minification, Argon `.rbxm` models (`Tingere.rbxm`, `Tingere-source.rbxm`), and minified spec re-runs.
