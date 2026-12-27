@@ -2,7 +2,7 @@
 
 All notable changes to Tingere are documented here.
 
-## 0.1.0 - 27 December 2026
+## 0.1.0 - 26 December 2026
 
 Initial release of Tingere, part of [Struere](https://github.com/struere).
 
