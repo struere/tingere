@@ -187,5 +187,33 @@ do
 	assert(wideLight3L > narrowLight3L, "larger lightStep produces lighter Light3")
 end
 
+-- Fixed seed keeps every failing pair reproducible without changing math.random.
+do
+	local seed = 713
+	local function channel()
+		seed = seed * 16807 % 2147483647
+		return seed / 2147483647
+	end
+	for i = 1, 1000 do
+		local fg = Color3.new(channel(), channel(), channel())
+		local bg = Color3.new(channel(), channel(), channel())
+		for _, color in {
+			Tingere.fromOKLab(Tingere.toOKLab(fg)),
+			Tingere.fromOKLCH(Tingere.toOKLCH(fg)),
+			Tingere.fromHSL(Tingere.toHSL(fg)),
+		} do
+			approx(color.R, fg.R, 1e-5, `red {i}`)
+			approx(color.G, fg.G, 1e-5, `green {i}`)
+			approx(color.B, fg.B, 1e-5, `blue {i}`)
+		end
+		local best = math.max(Tingere.contrastRatio(BLACK, bg), Tingere.contrastRatio(WHITE, bg))
+		for _, ratio in { 3, 4.5, 7, 21 } do
+			local solved = Tingere.ensureContrast(fg, bg, ratio)
+			assert(Tingere.contrastRatio(solved, bg) >= math.min(ratio, best), `contrast {i} at {ratio}`)
+			if Tingere.contrastRatio(fg, bg) >= ratio then assert(solved == fg) end
+		end
+	end
+end
+
 finished()
 print("contrast_and_ramps spec passed")
