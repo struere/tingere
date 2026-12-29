@@ -19,7 +19,7 @@ local Tingere = require(ReplicatedStorage.Tingere)
 
 | Member | Meaning |
 | --- | --- |
-| `Tingere.VERSION` | Version string (e.g. `"0.1.0"`). |
+| `Tingere.VERSION` | Version string (e.g. `"0.1.1"`). |
 
 The returned module table is frozen (`table.freeze`).
 

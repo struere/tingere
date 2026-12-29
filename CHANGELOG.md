@@ -2,7 +2,7 @@
 
 All notable changes to Tingere are documented here.
 
-## Unreleased
+## 0.1.1 - 29 December 2026
 
 - Hex parsing is about 10% faster interpreted and unchanged natively, with identical results (Lune timings). Loading the module takes about 1 µs longer.
 - Exercise hex validation, contrast direction and endpoints, and ramp overrides in interpreted and native release specs.
