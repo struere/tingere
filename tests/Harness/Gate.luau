@@ -7,12 +7,22 @@ local task = require("@lune/task")
 local Gate = {}
 
 function Gate.watchdog(): () -> ()
-	local timer = task.delay(5, function()
-		print("FAILED: the spec never finished; a call that must not yield did")
-		process.exit(1)
+	local done = false
+	local deadline = os.clock() + 5
+	-- Lune keeps a cancelled task.delay timer alive until its full deadline.
+	-- A short poll lets passing specs exit promptly and still detects a hang.
+	task.spawn(function()
+		while not done do
+			local remaining = deadline - os.clock()
+			if remaining <= 0 then
+				print("FAILED: the spec never finished; a call that must not yield did")
+				process.exit(1)
+			end
+			task.wait(math.min(0.05, remaining))
+		end
 	end)
 	return function()
-		task.cancel(timer)
+		done = true
 	end
 end
 

@@ -14,8 +14,8 @@ execution.
 ### 1. Zero-Allocation Byte Hex Parser
 `fromHex` and `tryFromHex` avoid `string.match`, `string.sub`, and `tonumber`
 entirely. They inspect ASCII bytes directly via `string.byte` and map each
-nibble through branch-predicted range arithmetic (`'0'..'9'`, `'A'..'F'`,
-`'a'..'f'`), expanding 3-digit shorthand `x` via `(x * 17) / 255` so `#RGB` and
+nibble through a 256-byte `buffer` table built at load (255 marks a byte that is
+not a hex digit), expanding 3-digit shorthand `x` via `(x * 17) / 255` so `#RGB` and
 `#RRGGBB` produce identical `Color3` values with zero intermediate string
 allocations.
 
@@ -80,24 +80,47 @@ so `Dark3 < Dark2 < Dark1 < Base < Light1 < Light2 < Light3` stays strictly
 monotonic instead of collapsing stops into duplicates. The returned 7-stop table
 is frozen with `table.freeze`.
 
+## Release verification
+
+The release specs cover every byte position in both hex widths, invalid-hex call
+sites, the choice of contrast correction when either direction is feasible,
+and independent palette-ramp overrides. They run on raw and minified source in
+both execution modes.
+
+Benchmarks pass the Roblox Color3 constructor as a local. Lune disables code
+generation when the loader sets a custom environment. The release gate compares
+interpreted and native OKLCH gamut mapping on both the raw and minified module.
+
+## Rejected experiments
+
+Measured under Lune `0.10.4`:
+
+- Reading hex digits through `buffer.fromstring`: slower than `string.byte`.
+- One `string.byte` call for all digits: no consistent gain.
+- A Lua array as the hex lookup: the same gain as the `buffer`, but loading the module
+  took 60% to 100% longer. The `buffer` makes loading 11% to 29% (0.3 to 1.1 µs) longer.
+- Computing green and blue only when red is in range in the gamut search: native
+  `fromOKLCH` and `ensureContrast` became 2% to 8% slower.
+
 ## Benchmark Results
 
 Measured with [benchmarks/bench.luau](../benchmarks/bench.luau) under Lune
-`0.10.4` (interpreted Luau, median of 7 rounds, 2 warmup rounds):
+`0.10.4` (interpreted, pinned to performance cores, median of 11 rounds, 2 warmup
+rounds):
 
 | Workload | Median ms | ns / op | ops / sec |
 | --- | ---: | ---: | ---: |
-| `fromHex` (100k) | 164.42 | 1,644.2 | 608,192 |
-| `toHex` (100k) | 125.09 | 1,250.9 | 799,453 |
-| `toOKLab + fromOKLab` (50k) | 101.80 | 2,035.9 | 491,181 |
-| `toOKLCH + fromOKLCH` in-gamut (50k) | 138.18 | 2,763.6 | 361,841 |
-| `fromOKLCH` out-of-gamut clip (20k) | 100.69 | 5,034.5 | 198,631 |
-| `mixOKLab` (50k) | 165.35 | 3,306.9 | 302,395 |
-| `mixOKLCH` (50k) | 272.69 | 5,453.8 | 183,358 |
-| `luminance + contrastRatio` (100k) | 161.03 | 1,610.3 | 620,995 |
-| `ensureContrast` fast path (100k) | 161.91 | 1,619.1 | 617,612 |
-| `ensureContrast` solve (10k) | 214.85 | 21,485.2 | 46,544 |
-| `ramp` 7-stop OKLCH (10k) | 195.03 | 19,503.2 | 51,274 |
+| `fromHex` (100k) | 69.17 | 691.7 | 1,445,684 |
+| `toHex` (100k) | 76.63 | 766.3 | 1,304,931 |
+| `toOKLab + fromOKLab` (50k) | 69.98 | 1,399.6 | 714,486 |
+| `toOKLCH + fromOKLCH` in-gamut (50k) | 88.57 | 1,771.3 | 564,555 |
+| `fromOKLCH` out-of-gamut clip (20k) | 69.99 | 3,499.4 | 285,763 |
+| `mixOKLab` (50k) | 112.25 | 2,245.0 | 445,442 |
+| `mixOKLCH` (50k) | 171.82 | 3,436.4 | 291,004 |
+| `luminance + contrastRatio` (100k) | 109.27 | 1,092.7 | 915,151 |
+| `ensureContrast` fast path (100k) | 120.45 | 1,204.5 | 830,190 |
+| `ensureContrast` solve (10k) | 156.39 | 15,639.4 | 63,941 |
+| `ramp` 7-stop OKLCH (10k) | 126.11 | 12,611.2 | 79,295 |
 
 Under Roblox's native Luau codegen (`--!native` + `--!optimize 2`), the scalar
 floating-point loops in OKLab/OKLCH gamut mapping and linear contrast search

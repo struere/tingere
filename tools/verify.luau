@@ -3,6 +3,7 @@
 --   lune run tools/verify.luau            (from the repository root)
 -- Tooling specs, source specs and type checks, then Darklua, both Argon models
 -- (checked module by module) and every spec again against the minified source.
+-- Every spec runs twice, interpreted and as native code.
 -- Removes build/Tingere.rbxm and build/Tingere-source.rbxm first and writes them
 -- again only when all of it passes. Each run gets its own staging folder under
 -- build/release/.
@@ -10,31 +11,67 @@
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
+local task = require("@lune/task")
 
+local Native = require("./lib/native_check")
 local Release = require("./lib/release")
 local Toolchain = require("./lib/toolchain")
 
 local PROJECT = "default.project.json"
 local MODELS = { "Tingere-source.rbxm", "Tingere.rbxm" }
 
+local PARALLEL = 6
+
 local function step(title: string)
 	print(`\n== {title}`)
 end
 
--- Runs each spec in its own process from `cwd`, reporting every failure.
-local function runSpecs(specs: { string }, cwd: string?)
-	assert(#specs > 0, "no specs found")
+-- Runs each command in its own process from `cwd`, a few at a time, then reports
+-- them in order with every failure.
+local function runAll(jobs: { { string } }, cwd: string?)
+	assert(#jobs > 0, "no specs found")
+	local results: { [number]: Toolchain.Result } = {}
+	local started, running, finished = 0, 0, 0
+	while finished < #jobs do
+		while running < PARALLEL and started < #jobs do
+			started += 1
+			running += 1
+			local index = started
+			task.spawn(function()
+				local ok, result = pcall(Toolchain.run, "lune", jobs[index], cwd)
+				results[index] = if ok
+					then result
+					else { ok = false, code = -1, stdout = "", stderr = tostring(result) }
+				running -= 1
+				finished += 1
+			end)
+		end
+		task.wait(0.02)
+	end
+
 	local failed = 0
-	for _, spec in specs do
-		local result = Toolchain.run("lune", { "run", spec }, cwd)
+	for index, job in jobs do
+		local result, label = results[index], table.concat(job, " ", 2)
 		if result.ok then
-			print(`ok   {spec}`)
+			print(`ok   {label}`)
 		else
 			failed += 1
-			print(`FAIL {spec} (exit {result.code})\n{result.stdout}{result.stderr}`)
+			print(`FAIL {label} (exit {result.code})\n{result.stdout}{result.stderr}`)
 		end
 	end
-	assert(failed == 0, `{failed} of {#specs} spec file(s) failed`)
+	assert(failed == 0, `{failed} of {#jobs} spec run(s) failed`)
+end
+
+-- Tooling specs run once; library specs run interpreted and as native code.
+local function runSpecs(specs: { string }, cwd: string?, native: boolean?)
+	local jobs = {}
+	for _, spec in specs do
+		table.insert(jobs, { "run", spec })
+		if native then
+			table.insert(jobs, { "run", spec, "--native" })
+		end
+	end
+	runAll(jobs, cwd)
 end
 
 local function buildModel(project: string, source: string, output: string)
@@ -68,7 +105,7 @@ local function main()
 	runSpecs(Release.specs("tools/tests"))
 
 	step("source specs")
-	runSpecs(Release.specs("tests"))
+	runSpecs(Release.specs("tests"), nil, true)
 
 	step("type check")
 	local typecheck = Toolchain.run("lune", { "run", "tools/typecheck.luau" })
@@ -84,6 +121,10 @@ local function main()
 	)
 	print(`ok   {#minified} files`)
 
+	step("native code")
+	print("ok   " .. Native.check("src/init.luau"))
+	print("ok   " .. Native.check(`{STAGE}/src/init.luau`))
+
 	step("models")
 	fs.copy(PROJECT, `{STAGE}/{PROJECT}`)
 	buildModel(PROJECT, "src", `{STAGE}/Tingere-source.rbxm`)
@@ -97,7 +138,7 @@ local function main()
 	for _, spec in Release.specs(`{STAGE}/tests`) do
 		table.insert(staged, string.sub(spec, #STAGE + 2))
 	end
-	runSpecs(staged, STAGE)
+	runSpecs(staged, STAGE, true)
 
 	for _, model in MODELS do
 		fs.move(`{STAGE}/{model}`, `build/{model}`, true)

@@ -2,6 +2,12 @@
 
 All notable changes to Tingere are documented here.
 
+## Unreleased
+
+- Hex parsing is about 10% faster interpreted and unchanged natively, with identical results (Lune timings). Loading the module takes about 1 µs longer.
+- Exercise hex validation, contrast direction and endpoints, and ramp overrides in interpreted and native release specs.
+- Run native benchmarks with code generation enabled and check native OKLCH gamut mapping in both release builds.
+
 ## 0.1.0 - 26 December 2026
 
 Initial release of Tingere, part of [Struere](https://github.com/struere).

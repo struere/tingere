@@ -6,10 +6,9 @@
 --   lune run benchmarks/bench.luau
 --   powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks/pinned.ps1 lune run benchmarks/bench.luau --rounds 11
 
-local fs = require("@lune/fs")
-local luau = require("@lune/luau")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
+local loadModule = require("../tools/lib/benchmark_module")
 
 local mode = "interpreted"
 local rounds = 7
@@ -39,24 +38,8 @@ end
 local isNative = mode == "native"
 assert(mode == "interpreted" or mode == "native", `--mode must be interpreted or native, got {mode}`)
 
-local function loadTingere(native: boolean): any
-	local source = fs.readFile("src/init.luau")
-	local body = string.gsub(source, "^%s*(%-%-![^\n]*\n)+", "")
-	local header = if native then "--!native\n--!optimize 2\n" else "--!optimize 2\n"
-	local env: { [string]: any } = {}
-	for k, v in roblox :: any do
-		env[k] = v
-	end
-	local chunk = luau.load(header .. body, {
-		debugName = "src/init.luau",
-		codegenEnabled = native,
-		environment = env,
-	})
-	return (chunk :: any)()
-end
-
 local Color3 = roblox.Color3
-local Tingere = loadTingere(isNative)
+local Tingere = loadModule("src/init.luau", isNative)
 
 -- Deterministic palette of 64 representative sRGB colors
 local PALETTE_N = 64
