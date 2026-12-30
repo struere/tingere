@@ -471,7 +471,7 @@ local function oklchStopColor(L: number, C: number, dl: number, dm: number, ds: 
 end
 
 local TingereImpl = {}
-TingereImpl.VERSION = "0.1.1"
+TingereImpl.VERSION = "0.1.2"
 
 function TingereImpl.tryFromHex(hex: string): Color3?
 	return parseHex(hex)

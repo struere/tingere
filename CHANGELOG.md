@@ -2,7 +2,7 @@
 
 All notable changes to Tingere are documented here.
 
-## Unreleased
+## 0.1.2 - 29 December 2026
 
 - `lighten`, `darken`, `saturate`, `desaturate`, `ramp` and `ensureContrast` keep the hue as a direction
   instead of converting it to an angle and back. `lighten` and `saturate` are 1.05 times as fast in
