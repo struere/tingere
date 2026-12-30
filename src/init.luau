@@ -282,21 +282,22 @@ end
 
 -- Maps (L, C) along a precomputed unit-hue LMS' direction (dl, dm, ds) into
 -- the linear sRGB cube [0, 1]^3 by smooth chroma reduction at constant L and H.
+-- Also returns the chroma it kept.
 local function oklchToLinearGamut(
 	L: number,
 	C: number,
 	dl: number,
 	dm: number,
 	ds: number
-): (number, number, number)
+): (number, number, number, number)
 	if L <= 0 then
-		return 0, 0, 0
+		return 0, 0, 0, 0
 	elseif L >= 1 then
-		return 1, 1, 1
+		return 1, 1, 1, 0
 	end
 	if C <= 0 then
 		local gray = L * L * L
-		return gray, gray, gray
+		return gray, gray, gray, 0
 	end
 
 	-- Fast path: test requested chroma directly before searching.
@@ -318,7 +319,7 @@ local function oklchToLinearGamut(
 			and b >= -GAMUT_EPS
 			and b <= 1 + GAMUT_EPS
 		then
-			return clamp01(r), clamp01(g), clamp01(b)
+			return clamp01(r), clamp01(g), clamp01(b), C
 		end
 	end
 
@@ -351,7 +352,7 @@ local function oklchToLinearGamut(
 		end
 	end
 
-	return bestR, bestG, bestB
+	return bestR, bestG, bestB, lo
 end
 
 local function fromRay(L: number, C: number, dl: number, dm: number, ds: number): Color3
@@ -643,10 +644,15 @@ function TingereImpl.saturate(color: Color3, amount: number): Color3
 	local L, a, b = toOKLab(color)
 	local C, dl, dm, ds = chromaRay(a, b)
 	local nextC = C + amount
-	if nextC < 0 then
-		nextC = 0
+	if nextC <= 0 or L <= 0 or L >= 1 then
+		return fromRay(L, 0, dl, dm, ds)
 	end
-	return fromRay(L, nextC, dl, dm, ds)
+	local r, g, b2, kept = oklchToLinearGamut(L, nextC, dl, dm, ds)
+	-- Near blue the gamut has a gap along the chroma axis, and the search can stop below it.
+	if amount > 0 and kept < C then
+		return color
+	end
+	return color3New(fromLinearClamped(r), fromLinearClamped(g), fromLinearClamped(b2))
 end
 
 function TingereImpl.desaturate(color: Color3, amount: number): Color3

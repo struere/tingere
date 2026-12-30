@@ -302,6 +302,20 @@ do
 	assert(grayedC == 0, "desaturate by 1.0 produces achromatic gray")
 	approx(grayedL, 0.62, 2e-3, "desaturate preserves lightness")
 
+	-- The gamut has a gap near blue; more chroma must never come out as less.
+	for r = 0, 255, 51 do
+		for g = 0, 255, 51 do
+			for b = 0, 255, 51 do
+				local color = Tingere.fromHex(string.format("#%02X%02X%02X", r, g, b))
+				local _, before = Tingere.toOKLCH(color)
+				for _, amount in { 0.0005, 0.05, 1 } do
+					local _, after = Tingere.toOKLCH(Tingere.saturate(color, amount))
+					assert(after >= before - 1e-6, `saturate({r}, {g}, {b}, {amount}) took chroma from {before} to {after}`)
+				end
+			end
+		end
+	end
+
 	-- shiftHue
 	local shifted = Tingere.shiftHue(base, 120)
 	local sL, _, sH = Tingere.toOKLCH(shifted)

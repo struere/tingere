@@ -8,6 +8,8 @@ All notable changes to Tingere are documented here.
   instead of converting it to an angle and back. `lighten` and `saturate` are 1.05 times as fast in
   both modes, solving `ensureContrast` 1.12 times native, and `ramp` is a tie (Apple M1, Lune 0.11.2, median of 3 processes).
   Of 93,347 colors compared with 0.1.1, none differs as hex and 44 differ by at most 2e-12.
+- Fixed `saturate` returning a duller color near blue, where sRGB has a gap along the chroma axis:
+  `#0000FF` lost chroma. A color that cannot be made more vivid is now returned unchanged.
 
 ## 0.1.1 - 29 December 2026
 
