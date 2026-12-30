@@ -1,4 +1,4 @@
-# Tingere Design & Performance Findings
+# Tingere design
 
 Tingere is a standalone, zero-dependency Roblox/Luau color science library
 (`src/init.luau`) built for [Struere](https://github.com/struere).
